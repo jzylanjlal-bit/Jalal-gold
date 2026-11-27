@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JALAL GOLD PRO AI</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div class="center" id="auth" hidden>
+  <div class="logo"></div>
+  <div class="acct">
+    <div class="filters" id="af">
+      <button class="tf" data-m="login" aria-pressed="true">تسجيل الدخول</button>
+      <button class="tf" data-m="join" aria-pressed="false">طلب انضمام</button>
+    </div>
+    <form id="form">
+      <div id="name-row" hidden><label for="nm">الاسم</label><input id="nm" autocomplete="name"></div>
+      <label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="email" dir="ltr" required>
+      <label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" dir="ltr" minlength="6" required>
+      <button class="go" id="submit" type="submit" style="margin-top:16px">تسجيل الدخول</button>
+    </form>
+    <div class="msg" id="amsg" hidden></div>
+  </div>
+</div>
+
+<!-- شاشة الانتظار -->
+<div class="center" id="wait" hidden>
+  <div class="logo"></div>
+  <div class="acct">
+    <h2 id="wt"></h2><p class="sub" id="wp"></p>
+    <button class="go ghost" id="out1" type="button">تسجيل الخروج</button>
+  </div>
+</div>
+
+<!-- الموقع -->
+<div class="wrap" id="site" hidden>
+  <header class="top">
+    <div class="logo"></div>
+    <div class="status"><span class="dot"></span>الواجهة جاهزة — ربط البيانات قادم</div>
+  </header>
+  <div class="hero">
+    <small id="h-small"></small><h1 id="h-h1"></h1><p id="h-p"></p>
+    <span class="badge">نسخة أولية قابلة للتطوير</span>
+  </div>
+
+  <section>
+    <h2>محلل السوق الذكي</h2>
+    <p class="sub">اختر الأصل والإطار الزمني. سيُبنى التحليل النهائي على بيانات السوق الحية وتوافق أكثر من منهج.</p>
+    <div class="assets" id="assets"></div>
+    <div class="tfs" id="tfs">
+      <button class="tf" aria-pressed="false">5 دقائق</button><button class="tf" aria-pressed="false">15 دقيقة</button>
+      <button class="tf" aria-pressed="true">ساعة</button><button class="tf" aria-pressed="false">4 ساعات</button>
+      <button class="tf" aria-pressed="false">يومي</button>
+    </div>
+    <button class="go" id="go">بدء التحليل الذكي</button>
+    <div class="out" id="out" hidden>
+      <div class="sel" id="sel"></div>
+      <div class="metrics">
+        <div class="m"><span>الاتجاه</span><b>بانتظار البيانات</b></div>
+        <div class="m"><span>قوة الإشارة</span><b>— / 100</b></div>
+        <div class="m"><span>حالة السوق</span><b>غير محدد</b></div>
+      </div>
+      <p class="note">هذه معاينة للواجهة فقط. لا توجد أسعار حية أو توصيات فعلية حتى الآن.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>مناطق العرض والطلب</h2>
+    <p class="sub">عرض المناطق المحتملة، مع نطاق السعر وقوة المنطقة وعدد مرات إعادة الاختبار. القيم أدناه أمثلة شكلية وليست مستويات سوق حقيقية.</p>
+    <div class="filters" id="zf">
+      <button class="tf" data-f="all" aria-pressed="true">الكل</button>
+      <button class="tf" data-f="supply" aria-pressed="false">مناطق العرض</button>
+      <button class="tf" data-f="demand" aria-pressed="false">مناطق الطلب</button>
+    </div>
+    <div class="zones" id="zlist"></div>
+    <p class="note">سيتم تحديد المناطق آلياً من حركة السعر: قاعدة الانطلاق، قوة الاندفاع، عدد اللمسات، حداثة المنطقة، وكسرها أو احترامها. لا يتم اعتماد المنطقة وحدها كإشارة دخول.</p>
+  </section>
+
+  <section>
+    <h2>مناهج التحليل</h2>
+    <p class="sub">أدوات مساعدة: Order Blocks، Fair Value Gaps، BOS / MSS، Liquidity Sweeps، Premium &amp; Discount.</p>
+    <div class="methods" id="mlist"></div>
+  </section>
+
+  <section>
+    <h2>خطة الصفقة</h2>
+    <p class="sub">لن تُعرض خطة دخول إلا بعد توفر تأكيد واضح وتحديد نقطة إبطال السيناريو.</p>
+    <div class="plan">
+      <div class="row">
+        <div class="m"><span>الاتجاه</span><b>—</b></div><div class="m"><span>سعر الدخول</span><b>—</b></div>
+        <div class="m"><span>وقف الخسارة</span><b>—</b></div><div class="m"><span>المخاطرة / العائد</span><b>—</b></div>
+      </div>
+      <div class="m"><span>الأهداف</span><b>TP1 — &nbsp; TP2 — &nbsp; TP3 —</b></div>
+      <p class="note">مخرجات النظام المستهدفة: BUY / SELL / NO TRADE مع Entry وSL وTP1–TP3 وسبب الإشارة وشروط الإلغاء.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="cards">
+      <div class="card"><h3>رادار الفرص</h3><p>فحص الذهب والفضة والبيتكوين على عدة أطر زمنية، وإظهار الفرص التي تستوفي شروط الاستراتيجية فقط.</p></div>
+      <div class="card"><h3>سجل التحليلات</h3><p>حفظ التحليلات والنتائج ومراجعة أداء الإشارات بعد ربط قاعدة البيانات.</p></div>
+      <div class="card"><h3>إدارة الحسابات</h3><p>تسجيل مستخدم جديد، انتظار موافقة المدير، ثم تفعيل الدخول والصلاحيات والاشتراكات من لوحة الإدارة.</p></div>
+    </div>
+  </section>
+  <footer><span id="foot"></span> <a id="adm" href="admin.html" hidden>إدارة</a> <a class="lnk" id="out2" href="#">خروج</a></footer>
+</div>
+
+<script>
+var cfg=clone(DEF),selA=0,zf='all',mode='login',isAdm=false;
+function show(id){['auth','wait','site'].forEach(function(x){$(x).hidden=x!==id})}
+function render(){
+  brand(cfg);
+  $('h-small').textContent=cfg.small;
+  var h=$('h-h1');h.textContent='';String(cfg.h1).split('\n').forEach(function(l,i){if(i)h.appendChild(document.createElement('br'));h.appendChild(document.createTextNode(l))});
+  $('h-p').textContent=cfg.p;
+  var a=$('assets');a.textContent='';if(selA>=cfg.assets.length)selA=0;
+  cfg.assets.forEach(function(x,i){var b=el('button','asset');b.type='button';b.setAttribute('aria-pressed',i===selA);
+    b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));
+    b.onclick=function(){selA=i;render()};a.appendChild(b)});
+  var m=$('mlist');m.textContent='';
+  cfg.methods.forEach(function(x){var d=el('div','method');d.appendChild(el('b','',x.k));d.appendChild(el('span','',x.n));m.appendChild(d)});
+  var z=$('zlist');z.textContent='';
+  cfg.zones.forEach(function(x){if(zf!=='all'&&x.t!==zf)return;
+    var d=el('article','zone '+(x.t==='demand'?'demand':'supply'));
+    d.appendChild(el('h3','',x.h));d.appendChild(el('div','tag',x.g));
+    var dl=el('dl');[['النطاق السعري','— إلى —'],['القوة','— / 100'],['إعادة الاختبار','غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
+    d.appendChild(dl);d.appendChild(el('p','',x.x));z.appendChild(d)});
+  $('foot').textContent=cfg.foot;$('adm').hidden=!isAdm}
+function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
+group('#tfs .tf');
+group('#zf .tf',function(b){zf=b.dataset.f;render()});
+group('#af .tf',function(b){mode=b.dataset.m;$('name-row').hidden=mode!=='join';
+  $('submit').textContent=mode==='join'?'إرسال طلب الانضمام':'تسجيل الدخول';
+  $('pw').autocomplete=mode==='join'?'new-password':'current-password';$('amsg').hidden=true});
+$('go').onclick=function(){var a=cfg.assets[selA]||{s:'',n:''};
+  $('sel').textContent='الأصل المحدد: '+a.s+' — '+a.n+' · الإطار: '+document.querySelector('#tfs [aria-pressed="true"]').textContent;$('out').hidden=false};
+
+function say(t){var m=$('amsg');m.textContent=t;m.hidden=false}
+$('form').onsubmit=async function(e){e.preventDefault();
+  if(!sb){say('لم يتم ربط قاعدة البيانات بعد. عدّل ملف config.js.');return}
+  var em=$('em').value.trim(),pw=$('pw').value;
+  if(mode==='join'){
+    var nm=$('nm').value.trim();if(!nm){say('أدخل اسمك.');return}
+    var r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm}}});
+    if(r.error){say(errAr(r.error));return}
+    if(!r.data.session){say('تم إرسال رسالة تأكيد إلى بريدك. أكّده ثم سجّل الدخول، وبعدها ينتظر طلبك موافقة المدير.');return}
+  }else{
+    var r2=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(r2.error){say(errAr(r2.error));return}
+  }
+  boot()};
+async function out(e){if(e)e.preventDefault();await sb.auth.signOut();boot()}
+$('out1').onclick=out;$('out2').onclick=out;
+
+async function boot(){
+  cfg=await loadCfg();brand(cfg);
+  var m=await getMe();
+  if(!m){show('auth');return}
+  var p=m.profile;isAdm=!!(p&&p.is_admin);
+  if(p&&p.status==='approved'){render();show('site');return}
+  $('wt').textContent=p&&p.status==='rejected'?'تعذّر قبول طلبك':'طلبك قيد المراجعة';
+  $('wp').textContent=p&&p.status==='rejected'?'تواصل مع المدير لمعرفة التفاصيل.':'سيصلك الوصول بعد موافقة المدير. يمكنك إغلاق الصفحة والعودة لاحقاً.';
+  show('wait')}
+if(!CONFIGURED){show('auth');say('لم يتم ربط قاعدة البيانات بعد. عدّل ملف config.js.')}
+else boot();
+</script>
+</body>
+</html>
