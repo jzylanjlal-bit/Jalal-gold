@@ -93,11 +93,11 @@
     <p class="sub">لن تُعرض خطة دخول إلا بعد توفر تأكيد واضح وتحديد نقطة إبطال السيناريو.</p>
     <div class="plan">
       <div class="row">
-        <div class="m"><span>الاتجاه</span><b>—</b></div><div class="m"><span>سعر الدخول</span><b>—</b></div>
-        <div class="m"><span>وقف الخسارة</span><b>—</b></div><div class="m"><span>المخاطرة / العائد</span><b>—</b></div>
+        <div class="m"><span>الاتجاه</span><b id="p-side">—</b></div><div class="m"><span>سعر الدخول</span><b id="p-entry">—</b></div>
+        <div class="m"><span>وقف الخسارة</span><b id="p-sl">—</b></div><div class="m"><span>المخاطرة / العائد</span><b id="p-rr">—</b></div>
       </div>
-      <div class="m"><span>الأهداف</span><b>TP1 — &nbsp; TP2 — &nbsp; TP3 —</b></div>
-      <p class="note">مخرجات النظام المستهدفة: BUY / SELL / NO TRADE مع Entry وSL وTP1–TP3 وسبب الإشارة وشروط الإلغاء.</p>
+      <div class="m"><span>الأهداف</span><b id="p-tp" style="direction:ltr;display:inline-block">TP1 — &nbsp; TP2 — &nbsp; TP3 —</b></div>
+      <p class="note" id="p-note">اضغط «بدء التحليل الذكي» لتظهر الخطة إن توفر تأكيد واضح.</p>
     </div>
   </section>
 
@@ -142,7 +142,42 @@ function render(){
     d.appendChild(el('h3','',x.h));d.appendChild(el('div','tag',x.g));
     var dl=el('dl');[['النطاق السعري',x.r||'— إلى —'],['القوة',x.sc||'— / 100'],['إعادة الاختبار',x.tc||'غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
     d.appendChild(dl);d.appendChild(el('p','',x.x));z.appendChild(d)});
-  $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot;$('adm').hidden=!isAdm}
+  $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot;$('adm').hidden=!isAdm;renderPlan()}
+
+function buildPlan(j){
+  var p=j.price,atr=j.metrics.atr,t=j.trend,rsi=j.metrics.rsi;
+  var want=t.dir==='صاعد'?'demand':t.dir==='هابط'?'supply':null;
+  var no=function(m){return {side:'NO TRADE',why:m}};
+  if(!want)return no('الاتجاه عرضي ولا توجد أفضلية واضحة.');
+  if(t.strength<50)return no('قوة الاتجاه '+t.strength+' أقل من الحد الأدنى (50).');
+  if(want==='demand'&&rsi>75)return no('تشبع شراء (RSI '+rsi+')، الدخول شراءً الآن متأخر.');
+  if(want==='supply'&&rsi<25)return no('تشبع بيع (RSI '+rsi+')، الدخول بيعاً الآن متأخر.');
+  var zs=j.zones.filter(function(z){return z.type===want&&z.strength>=60});
+  if(!zs.length)return no('لا توجد منطقة '+(want==='demand'?'طلب':'عرض')+' قوية (60 فأعلى) قريبة من السعر.');
+  var z=zs[0],buy=want==='demand';
+  var entry=buy?z.high:z.low,dist=Math.abs(p-entry);
+  if(dist>4*atr)return no('أقرب منطقة بعيدة عن السعر بأكثر من 4 أضعاف ATR، انتظر اقتراب السعر منها.');
+  var sl=buy?z.low-0.25*atr:z.high+0.25*atr,risk=Math.abs(entry-sl);
+  var tps=[1.5,2.5,4].map(function(m){return buy?entry+risk*m:entry-risk*m});
+  return {side:buy?'BUY':'SELL',entry:entry,sl:sl,tps:tps,
+    why:['الاتجاه '+t.dir+' بقوة '+t.strength+' / 100 ('+t.structure+').','منطقة '+(buy?'الطلب':'العرض')+' '+fmt(z.low)+' – '+fmt(z.high)+' بقوة '+z.strength+(z.fresh?' ولم تُختبر بعد.':' واختُبرت '+z.touches+' مرات.')],
+    cancel:buy?'تُلغى الخطة إذا أغلقت شمعة تحت '+fmt(sl)+'.':'تُلغى الخطة إذا أغلقت شمعة فوق '+fmt(sl)+'.'};
+}
+function renderPlan(){
+  var live=ana&&cfg.assets[selA]&&ana.symbol===cfg.assets[selA].s;
+  var side=$('p-side');
+  if(!live){side.textContent='—';side.style.color='';$('p-entry').textContent='—';$('p-sl').textContent='—';$('p-rr').textContent='—';
+    $('p-tp').textContent='TP1 — TP2 — TP3 —';
+    $('p-note').textContent='اضغط «بدء التحليل الذكي» لتظهر الخطة إن توفر تأكيد واضح.';return}
+  var pl=buildPlan(ana);
+  side.textContent=pl.side;side.style.color=pl.side==='BUY'?'var(--buy)':pl.side==='SELL'?'var(--sell)':'var(--muted)';
+  if(pl.side==='NO TRADE'){
+    $('p-entry').textContent='—';$('p-sl').textContent='—';$('p-rr').textContent='—';$('p-tp').textContent='TP1 — TP2 — TP3 —';
+    $('p-note').textContent='السبب: '+pl.why+' لا توجد خطة دخول الآن.';return}
+  $('p-entry').textContent=fmt(pl.entry)+' (أمر معلّق)';$('p-sl').textContent=fmt(pl.sl);$('p-rr').textContent='1 : 1.5 / 2.5 / 4';
+  $('p-tp').textContent='TP1 '+fmt(pl.tps[0])+'  TP2 '+fmt(pl.tps[1])+'  TP3 '+fmt(pl.tps[2]);
+  $('p-note').textContent='سبب الإشارة: '+pl.why.join(' ')+' '+pl.cancel+' الدخول يكون بعد وصول السعر للمنطقة وظهور تأكيد على الشارت. خطة آلية تعليمية وليست توصية تداول.';
+}
 function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
 group('#tfs .tf',function(){ana=null;render()});
 group('#zf .tf',function(b){zf=b.dataset.f;render()});
