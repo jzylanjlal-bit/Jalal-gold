@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JALAL GOLD PRO AI</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div class="center" id="auth" hidden>
+  <div class="logo"></div>
+  <div class="acct">
+    <div class="filters" id="af">
+      <button class="tf" data-m="login" aria-pressed="true">تسجيل الدخول</button>
+      <button class="tf" data-m="join" aria-pressed="false">طلب انضمام</button>
+    </div>
+    <form id="form">
+      <div id="name-row" hidden><label for="nm">الاسم</label><input id="nm" autocomplete="name"></div>
+      <label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="email" dir="ltr" required>
+      <label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" dir="ltr" minlength="6" required>
+      <button class="go" id="submit" type="submit" style="margin-top:16px">تسجيل الدخول</button>
+    </form>
+    <div class="msg" id="amsg" hidden></div>
+  </div>
+</div>
+
+<!-- شاشة الانتظار -->
+<div class="center" id="wait" hidden>
+  <div class="logo"></div>
+  <div class="acct">
+    <h2 id="wt"></h2><p class="sub" id="wp"></p>
+    <button class="go ghost" id="out1" type="button">تسجيل الخروج</button>
+  </div>
+</div>
+
+<!-- الموقع -->
+<div class="wrap" id="site" hidden>
+  <header class="top">
+    <div class="logo"></div>
+    <div class="status"><span class="dot"></span><span id="st">جارٍ تحميل الأسعار…</span></div>
+  </header>
+  <div class="hero">
+    <small id="h-small"></small><h1 id="h-h1"></h1><p id="h-p"></p>
+    <span class="badge">نسخة أولية قابلة للتطوير</span>
+  </div>
+
+  <section>
+    <h2>محلل السوق الذكي</h2>
+    <p class="sub">اختر الأصل والإطار الزمني. سيُبنى التحليل النهائي على بيانات السوق الحية وتوافق أكثر من منهج.</p>
+    <div class="assets" id="assets"></div>
+    <div class="tfs" id="tfs">
+      <button class="tf" data-i="5m" aria-pressed="false">5 دقائق</button><button class="tf" data-i="15m" aria-pressed="false">15 دقيقة</button>
+      <button class="tf" data-i="1h" aria-pressed="true">ساعة</button><button class="tf" data-i="4h" aria-pressed="false">4 ساعات</button>
+      <button class="tf" data-i="1d" aria-pressed="false">يومي</button>
+    </div>
+    <button class="go" id="go">بدء التحليل الذكي</button>
+    <div class="out" id="out" hidden>
+      <div class="sel" id="sel"></div>
+      <div class="metrics">
+        <div class="m"><span>الاتجاه</span><b id="m-dir">—</b></div>
+        <div class="m"><span>قوة الإشارة</span><b id="m-str">— / 100</b></div>
+        <div class="m"><span>حالة السوق</span><b id="m-state">—</b></div>
+      </div>
+      <p class="note" id="an-note"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>مناطق العرض والطلب</h2>
+    <p class="sub">عرض المناطق المحتملة، مع نطاق السعر وقوة المنطقة وعدد مرات إعادة الاختبار. القيم أدناه أمثلة شكلية وليست مستويات سوق حقيقية.</p>
+    <div class="filters" id="zf">
+      <button class="tf" data-f="all" aria-pressed="true">الكل</button>
+      <button class="tf" data-f="supply" aria-pressed="false">مناطق العرض</button>
+      <button class="tf" data-f="demand" aria-pressed="false">مناطق الطلب</button>
+    </div>
+    <div class="zones" id="zlist"></div>
+    <p class="note">سيتم تحديد المناطق آلياً من حركة السعر: قاعدة الانطلاق، قوة الاندفاع، عدد اللمسات، حداثة المنطقة، وكسرها أو احترامها. لا يتم اعتماد المنطقة وحدها كإشارة دخول.</p>
+  </section>
+
+  <section>
+    <h2>مناهج التحليل</h2>
+    <p class="sub">أدوات مساعدة: Order Blocks، Fair Value Gaps، BOS / MSS، Liquidity Sweeps، Premium &amp; Discount.</p>
+    <div class="methods" id="mlist"></div>
+  </section>
+
+  <section>
+    <h2>خطة الصفقة</h2>
+    <p class="sub">لن تُعرض خطة دخول إلا بعد توفر تأكيد واضح وتحديد نقطة إبطال السيناريو.</p>
+    <div class="plan">
+      <div class="row">
+        <div class="m"><span>الاتجاه</span><b id="p-side">—</b></div><div class="m"><span>سعر الدخول</span><b id="p-entry">—</b></div>
+        <div class="m"><span>وقف الخسارة</span><b id="p-sl">—</b></div><div class="m"><span>المخاطرة / العائد</span><b id="p-rr">—</b></div>
+      </div>
+      <div class="m"><span>الأهداف</span><b id="p-tp" style="direction:ltr;display:inline-block">TP1 — &nbsp; TP2 — &nbsp; TP3 —</b></div>
+      <p class="note" id="p-note">اضغط «بدء التحليل الذكي» لتظهر الخطة إن توفر تأكيد واضح.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="cards">
+      <div class="card"><h3>رادار الفرص</h3><p>فحص الذهب والفضة والبيتكوين على عدة أطر زمنية، وإظهار الفرص التي تستوفي شروط الاستراتيجية فقط.</p></div>
+      <div class="card"><h3>سجل التحليلات</h3><p>حفظ التحليلات والنتائج ومراجعة أداء الإشارات بعد ربط قاعدة البيانات.</p></div>
+      <div class="card"><h3>إدارة الحسابات</h3><p>تسجيل مستخدم جديد، انتظار موافقة المدير، ثم تفعيل الدخول والصلاحيات والاشتراكات من لوحة الإدارة.</p></div>
+    </div>
+  </section>
+  <footer><span id="foot"></span> <a id="adm" href="admin.html" hidden>إدارة</a> <a class="lnk" id="out2" href="#">خروج</a></footer>
+</div>
+
+<script>
+var cfg=clone(DEF),selA=0,zf='all',mode='login',isAdm=false,prices={},lastUp=0,pxOn=false;
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
+async function loadPrices(){
+  if(!sb)return;
+  var r=await sb.from('prices').select('*');
+  if(r.data){prices={};var t=0;
+    r.data.forEach(function(p){if(Number(p.price)>0){prices[p.symbol]=Number(p.price);t=Math.max(t,new Date(p.updated_at).getTime())}});
+    lastUp=t;render()}}
+function startPrices(){loadPrices();if(!pxOn){pxOn=true;setInterval(loadPrices,60000)}}
+function show(id){['auth','wait','site'].forEach(function(x){$(x).hidden=x!==id})}
+function render(){
+  brand(cfg);
+  $('h-small').textContent=cfg.small;
+  var h=$('h-h1');h.textContent='';String(cfg.h1).split('\n').forEach(function(l,i){if(i)h.appendChild(document.createElement('br'));h.appendChild(document.createTextNode(l))});
+  $('h-p').textContent=cfg.p;
+  var a=$('assets');a.textContent='';if(selA>=cfg.assets.length)selA=0;
+  cfg.assets.forEach(function(x,i){var b=el('button','asset');b.type='button';b.setAttribute('aria-pressed',i===selA);
+    b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));b.appendChild(el('span','px',prices[x.s]?fmt(prices[x.s]):'—'));
+    b.onclick=function(){selA=i;ana=null;render()};a.appendChild(b)});
+  var m=$('mlist');m.textContent='';
+  cfg.methods.forEach(function(x){var d=el('div','method');d.appendChild(el('b','',x.k));d.appendChild(el('span','',x.n));m.appendChild(d)});
+  var z=$('zlist');z.textContent='';
+  var live=ana&&cfg.assets[selA]&&ana.symbol===cfg.assets[selA].s;
+  var zs=live?ana.zones.map(function(x){var d=x.type==='demand';return {t:x.type,h:(d?'منطقة طلب — Demand Zone':'منطقة عرض — Supply Zone'),g:(d?'ضغط شرائي · طلب / دعم':'ضغط بيعي · عرض / مقاومة'),x:(x.fresh?'Fresh — لم تُختبر بعد':'Tested — اختُبرت '+x.touches+' مرات'),r:fmt(x.low)+' – '+fmt(x.high),sc:x.strength+' / 100',tc:String(x.touches)}}):cfg.zones;
+  if(live&&!zs.length)z.appendChild(el('p','note','لا توجد مناطق واضحة قريبة من السعر الآن.'));
+  zs.forEach(function(x){if(zf!=='all'&&x.t!==zf)return;
+    var d=el('article','zone '+(x.t==='demand'?'demand':'supply'));
+    d.appendChild(el('h3','',x.h));d.appendChild(el('div','tag',x.g));
+    var dl=el('dl');[['النطاق السعري',x.r||'— إلى —'],['القوة',x.sc||'— / 100'],['إعادة الاختبار',x.tc||'غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
+    d.appendChild(dl);d.appendChild(el('p','',x.x));z.appendChild(d)});
+  $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot;$('adm').hidden=!isAdm;renderPlan()}
+
+function buildPlan(j){
+  var p=j.price,atr=j.metrics.atr,t=j.trend,rsi=j.metrics.rsi;
+  var want=t.dir==='صاعد'?'demand':t.dir==='هابط'?'supply':null;
+  var no=function(m){return {side:'NO TRADE',why:m}};
+  if(!want)return no('الاتجاه عرضي ولا توجد أفضلية واضحة.');
+  if(t.strength<50)return no('قوة الاتجاه '+t.strength+' أقل من الحد الأدنى (50).');
+  if(want==='demand'&&rsi>75)return no('تشبع شراء (RSI '+rsi+')، الدخول شراءً الآن متأخر.');
+  if(want==='supply'&&rsi<25)return no('تشبع بيع (RSI '+rsi+')، الدخول بيعاً الآن متأخر.');
+  var zs=j.zones.filter(function(z){return z.type===want&&z.strength>=60});
+  if(!zs.length)return no('لا توجد منطقة '+(want==='demand'?'طلب':'عرض')+' قوية (60 فأعلى) قريبة من السعر.');
+  var z=zs[0],buy=want==='demand';
+  var entry=buy?z.high:z.low,dist=Math.abs(p-entry);
+  if(dist>4*atr)return no('أقرب منطقة بعيدة عن السعر بأكثر من 4 أضعاف ATR، انتظر اقتراب السعر منها.');
+  var sl=buy?z.low-0.25*atr:z.high+0.25*atr,risk=Math.abs(entry-sl);
+  var tps=[1.5,2.5,4].map(function(m){return buy?entry+risk*m:entry-risk*m});
+  return {side:buy?'BUY':'SELL',entry:entry,sl:sl,tps:tps,
+    why:['الاتجاه '+t.dir+' بقوة '+t.strength+' / 100 ('+t.structure+').','منطقة '+(buy?'الطلب':'العرض')+' '+fmt(z.low)+' – '+fmt(z.high)+' بقوة '+z.strength+(z.fresh?' ولم تُختبر بعد.':' واختُبرت '+z.touches+' مرات.')],
+    cancel:buy?'تُلغى الخطة إذا أغلقت شمعة تحت '+fmt(sl)+'.':'تُلغى الخطة إذا أغلقت شمعة فوق '+fmt(sl)+'.'};
+}
+function renderPlan(){
+  var live=ana&&cfg.assets[selA]&&ana.symbol===cfg.assets[selA].s;
+  var side=$('p-side');
+  if(!live){side.textContent='—';side.style.color='';$('p-entry').textContent='—';$('p-sl').textContent='—';$('p-rr').textContent='—';
+    $('p-tp').textContent='TP1 — TP2 — TP3 —';
+    $('p-note').textContent='اضغط «بدء التحليل الذكي» لتظهر الخطة إن توفر تأكيد واضح.';return}
+  var pl=buildPlan(ana);
+  side.textContent=pl.side;side.style.color=pl.side==='BUY'?'var(--buy)':pl.side==='SELL'?'var(--sell)':'var(--muted)';
+  if(pl.side==='NO TRADE'){
+    $('p-entry').textContent='—';$('p-sl').textContent='—';$('p-rr').textContent='—';$('p-tp').textContent='TP1 — TP2 — TP3 —';
+    $('p-note').textContent='السبب: '+pl.why+' لا توجد خطة دخول الآن.';return}
+  $('p-entry').textContent=fmt(pl.entry)+' (أمر معلّق)';$('p-sl').textContent=fmt(pl.sl);$('p-rr').textContent='1 : 1.5 / 2.5 / 4';
+  $('p-tp').textContent='TP1 '+fmt(pl.tps[0])+'  TP2 '+fmt(pl.tps[1])+'  TP3 '+fmt(pl.tps[2]);
+  $('p-note').textContent='سبب الإشارة: '+pl.why.join(' ')+' '+pl.cancel+' الدخول يكون بعد وصول السعر للمنطقة وظهور تأكيد على الشارت. خطة آلية تعليمية وليست توصية تداول.';
+}
+function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
+group('#tfs .tf',function(){ana=null;render()});
+group('#zf .tf',function(b){zf=b.dataset.f;render()});
+group('#af .tf',function(b){mode=b.dataset.m;$('name-row').hidden=mode!=='join';
+  $('submit').textContent=mode==='join'?'إرسال طلب الانضمام':'تسجيل الدخول';
+  $('pw').autocomplete=mode==='join'?'new-password':'current-password';$('amsg').hidden=true});
+var FN='swift-worker',ana=null;
+function setM(a,b,c){$('m-dir').textContent=a;$('m-str').textContent=b;$('m-state').textContent=c}
+$('go').onclick=async function(){
+  var a=cfg.assets[selA]||{s:'',n:''},itv=document.querySelector('#tfs [aria-pressed="true"]').dataset.i;
+  var btn=$('go');btn.disabled=true;btn.textContent='جارٍ التحليل…';
+  $('sel').textContent='الأصل المحدد: '+a.s+' — '+a.n+' · الإطار: '+document.querySelector('#tfs [aria-pressed="true"]').textContent;
+  $('out').hidden=false;setM('…','…','…');$('an-note').textContent='';
+  try{
+    var r=await fetch(SB_URL+'/functions/v1/'+FN+'?symbol='+encodeURIComponent(a.s)+'&interval='+itv);
+    var j=await r.json();
+    if(j.error)throw new Error(j.error==='bad params'?'هذا الأصل غير مدعوم في التحليل بعد.':'تعذر جلب البيانات الآن، حاول بعد دقيقة.');
+    ana=j;
+    setM(j.trend.dir,j.trend.strength+' / 100',j.trend.state);
+    $('an-note').textContent='السعر: '+fmt(j.price)+' · بنية السوق: '+j.trend.structure+' · RSI: '+j.metrics.rsi+' · آخر تحديث: '+new Date(j.updated_at).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})+(j.stale?' (بيانات قديمة)':'')+'. قراءة آلية تعليمية وليست توصية تداول.';
+    render();
+  }catch(e){ana=null;setM('—','— / 100','—');$('an-note').textContent=e.message||'حدث خطأ.'}
+  btn.disabled=false;btn.textContent='بدء التحليل الذكي'};
+
+function say(t){var m=$('amsg');m.textContent=t;m.hidden=false}
+$('form').onsubmit=async function(e){e.preventDefault();
+  if(!sb){say('لم يتم ربط قاعدة البيانات بعد. عدّل ملف config.js.');return}
+  var em=$('em').value.trim(),pw=$('pw').value;
+  if(mode==='join'){
+    var nm=$('nm').value.trim();if(!nm){say('أدخل اسمك.');return}
+    var r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm}}});
+    if(r.error){say(errAr(r.error));return}
+    if(!r.data.session){say('تم إرسال رسالة تأكيد إلى بريدك. أكّده ثم سجّل الدخول، وبعدها ينتظر طلبك موافقة المدير.');return}
+  }else{
+    var r2=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(r2.error){say(errAr(r2.error));return}
+  }
+  boot()};
+async function out(e){if(e)e.preventDefault();await sb.auth.signOut();boot()}
+$('out1').onclick=out;$('out2').onclick=out;
+
+async function boot(){
+  cfg=await loadCfg();brand(cfg);
+  var m=await getMe();
+  if(!m){show('auth');return}
+  var p=m.profile;isAdm=!!(p&&p.is_admin);
+  if(p&&p.status==='approved'){render();show('site');startPrices();return}
+  $('wt').textContent=p&&p.status==='rejected'?'تعذّر قبول طلبك':'طلبك قيد المراجعة';
+  $('wp').textContent=p&&p.status==='rejected'?'تواصل مع المدير لمعرفة التفاصيل.':'سيصلك الوصول بعد موافقة المدير. يمكنك إغلاق الصفحة والعودة لاحقاً.';
+  show('wait')}
+if(!CONFIGURED){show('auth');say('لم يتم ربط قاعدة البيانات بعد. عدّل ملف config.js.')}
+else boot();
+</script>
+</body>
+</html>
