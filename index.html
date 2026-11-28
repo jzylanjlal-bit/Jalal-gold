@@ -42,7 +42,7 @@
 <div class="wrap" id="site" hidden>
   <header class="top">
     <div class="logo"></div>
-    <div class="status"><span class="dot"></span>الواجهة جاهزة — ربط البيانات قادم</div>
+    <div class="status"><span class="dot"></span><span id="st">جارٍ تحميل الأسعار…</span></div>
   </header>
   <div class="hero">
     <small id="h-small"></small><h1 id="h-h1"></h1><p id="h-p"></p>
@@ -66,7 +66,7 @@
         <div class="m"><span>قوة الإشارة</span><b>— / 100</b></div>
         <div class="m"><span>حالة السوق</span><b>غير محدد</b></div>
       </div>
-      <p class="note">هذه معاينة للواجهة فقط. لا توجد أسعار حية أو توصيات فعلية حتى الآن.</p>
+      <p class="note">الأسعار للعرض وتتحدث كل بضع دقائق. لا توجد توصيات فعلية حتى الآن.</p>
     </div>
   </section>
 
@@ -112,7 +112,15 @@
 </div>
 
 <script>
-var cfg=clone(DEF),selA=0,zf='all',mode='login',isAdm=false;
+var cfg=clone(DEF),selA=0,zf='all',mode='login',isAdm=false,prices={},lastUp=0,pxOn=false;
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
+async function loadPrices(){
+  if(!sb)return;
+  var r=await sb.from('prices').select('*');
+  if(r.data){prices={};var t=0;
+    r.data.forEach(function(p){if(Number(p.price)>0){prices[p.symbol]=Number(p.price);t=Math.max(t,new Date(p.updated_at).getTime())}});
+    lastUp=t;render()}}
+function startPrices(){loadPrices();if(!pxOn){pxOn=true;setInterval(loadPrices,60000)}}
 function show(id){['auth','wait','site'].forEach(function(x){$(x).hidden=x!==id})}
 function render(){
   brand(cfg);
@@ -121,7 +129,7 @@ function render(){
   $('h-p').textContent=cfg.p;
   var a=$('assets');a.textContent='';if(selA>=cfg.assets.length)selA=0;
   cfg.assets.forEach(function(x,i){var b=el('button','asset');b.type='button';b.setAttribute('aria-pressed',i===selA);
-    b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));
+    b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));b.appendChild(el('span','px',prices[x.s]?fmt(prices[x.s]):'—'));
     b.onclick=function(){selA=i;render()};a.appendChild(b)});
   var m=$('mlist');m.textContent='';
   cfg.methods.forEach(function(x){var d=el('div','method');d.appendChild(el('b','',x.k));d.appendChild(el('span','',x.n));m.appendChild(d)});
@@ -131,7 +139,7 @@ function render(){
     d.appendChild(el('h3','',x.h));d.appendChild(el('div','tag',x.g));
     var dl=el('dl');[['النطاق السعري','— إلى —'],['القوة','— / 100'],['إعادة الاختبار','غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
     d.appendChild(dl);d.appendChild(el('p','',x.x));z.appendChild(d)});
-  $('foot').textContent=cfg.foot;$('adm').hidden=!isAdm}
+  $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot;$('adm').hidden=!isAdm}
 function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
 group('#tfs .tf');
 group('#zf .tf',function(b){zf=b.dataset.f;render()});
@@ -139,7 +147,7 @@ group('#af .tf',function(b){mode=b.dataset.m;$('name-row').hidden=mode!=='join';
   $('submit').textContent=mode==='join'?'إرسال طلب الانضمام':'تسجيل الدخول';
   $('pw').autocomplete=mode==='join'?'new-password':'current-password';$('amsg').hidden=true});
 $('go').onclick=function(){var a=cfg.assets[selA]||{s:'',n:''};
-  $('sel').textContent='الأصل المحدد: '+a.s+' — '+a.n+' · الإطار: '+document.querySelector('#tfs [aria-pressed="true"]').textContent;$('out').hidden=false};
+  $('sel').textContent='الأصل المحدد: '+a.s+' — '+a.n+' · السعر: '+(prices[a.s]?fmt(prices[a.s]):'—')+' · الإطار: '+document.querySelector('#tfs [aria-pressed="true"]').textContent;$('out').hidden=false};
 
 function say(t){var m=$('amsg');m.textContent=t;m.hidden=false}
 $('form').onsubmit=async function(e){e.preventDefault();
@@ -163,7 +171,7 @@ async function boot(){
   var m=await getMe();
   if(!m){show('auth');return}
   var p=m.profile;isAdm=!!(p&&p.is_admin);
-  if(p&&p.status==='approved'){render();show('site');return}
+  if(p&&p.status==='approved'){render();show('site');startPrices();return}
   $('wt').textContent=p&&p.status==='rejected'?'تعذّر قبول طلبك':'طلبك قيد المراجعة';
   $('wp').textContent=p&&p.status==='rejected'?'تواصل مع المدير لمعرفة التفاصيل.':'سيصلك الوصول بعد موافقة المدير. يمكنك إغلاق الصفحة والعودة لاحقاً.';
   show('wait')}

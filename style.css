@@ -80,3 +80,5 @@ footer a,.lnk{color:var(--gold)}
 .req .ok{background:var(--buy)}.req .no{background:var(--sell)}
 .toast{position:fixed;top:12px;inset-inline:16px;z-index:20;background:var(--gold);color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;text-align:center}
 @media (max-width:640px){.cards{grid-template-columns:1fr}.lrow{grid-template-columns:1fr 1fr}.lrow .del{grid-column:1/-1}}
+
+.asset .px{display:block;font-weight:700;color:var(--gold);margin-top:6px;direction:ltr;text-align:right}

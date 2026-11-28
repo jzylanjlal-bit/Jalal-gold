@@ -7,7 +7,7 @@ var DEF={name:'JALAL GOLD PRO AI',icon:'',color:'',img:'',small:'INTELLIGENT MAR
 h1:'اقرأ السوق بوضوح.\nواتخذ قرارك بثقة.',
 p:'منصة التحليل الذكي للأسواق: تحليل متعدد المدارس للذهب والفضة والبيتكوين، مع مناطق العرض والطلب وخطط التداول.',
 foot:'JALAL GOLD PRO AI © 2026 — أداة تحليلية تعليمية وليست ضماناً للربح أو توصية استثمارية.',
-assets:[{s:'XAUUSD',n:'🥇 الذهب',e:'Gold / USD'},{s:'XAGUSD',n:'🥈 الفضة',e:'Silver / USD'},{s:'BTCUSD',n:'₿ البيتكوين',e:'Bitcoin / USD'}],
+assets:[{s:'XAUUSD',n:'🥇 الذهب',e:'Gold / USD'},{s:'BTCUSD',n:'₿ البيتكوين',e:'Bitcoin / USD'}],
 methods:[{k:'SMC',n:'Smart Money Concepts'},{k:'ICT',n:'Inner Circle Trader'},{k:'CRT',n:'Candle Range Theory'},{k:'PA',n:'Price Action'},{k:'S/D',n:'Supply & Demand'},{k:'LIQ',n:'Liquidity Analysis'},{k:'OF',n:'Order Flow'}],
 zones:[{t:'supply',h:'منطقة عرض — Supply Zone',g:'ضغط بيعي · عرض / مقاومة',x:'Fresh / Tested — تأكيد الرفض مطلوب'},{t:'demand',h:'منطقة طلب — Demand Zone',g:'ضغط شرائي · طلب / دعم',x:'Fresh / Tested — تأكيد الارتداد مطلوب'}]};
 
