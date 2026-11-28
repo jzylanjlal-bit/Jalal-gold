@@ -54,19 +54,19 @@
     <p class="sub">اختر الأصل والإطار الزمني. سيُبنى التحليل النهائي على بيانات السوق الحية وتوافق أكثر من منهج.</p>
     <div class="assets" id="assets"></div>
     <div class="tfs" id="tfs">
-      <button class="tf" aria-pressed="false">5 دقائق</button><button class="tf" aria-pressed="false">15 دقيقة</button>
-      <button class="tf" aria-pressed="true">ساعة</button><button class="tf" aria-pressed="false">4 ساعات</button>
-      <button class="tf" aria-pressed="false">يومي</button>
+      <button class="tf" data-i="5m" aria-pressed="false">5 دقائق</button><button class="tf" data-i="15m" aria-pressed="false">15 دقيقة</button>
+      <button class="tf" data-i="1h" aria-pressed="true">ساعة</button><button class="tf" data-i="4h" aria-pressed="false">4 ساعات</button>
+      <button class="tf" data-i="1d" aria-pressed="false">يومي</button>
     </div>
     <button class="go" id="go">بدء التحليل الذكي</button>
     <div class="out" id="out" hidden>
       <div class="sel" id="sel"></div>
       <div class="metrics">
-        <div class="m"><span>الاتجاه</span><b>بانتظار البيانات</b></div>
-        <div class="m"><span>قوة الإشارة</span><b>— / 100</b></div>
-        <div class="m"><span>حالة السوق</span><b>غير محدد</b></div>
+        <div class="m"><span>الاتجاه</span><b id="m-dir">—</b></div>
+        <div class="m"><span>قوة الإشارة</span><b id="m-str">— / 100</b></div>
+        <div class="m"><span>حالة السوق</span><b id="m-state">—</b></div>
       </div>
-      <p class="note">الأسعار للعرض وتتحدث كل بضع دقائق. لا توجد توصيات فعلية حتى الآن.</p>
+      <p class="note" id="an-note"></p>
     </div>
   </section>
 
@@ -130,24 +130,42 @@ function render(){
   var a=$('assets');a.textContent='';if(selA>=cfg.assets.length)selA=0;
   cfg.assets.forEach(function(x,i){var b=el('button','asset');b.type='button';b.setAttribute('aria-pressed',i===selA);
     b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));b.appendChild(el('span','px',prices[x.s]?fmt(prices[x.s]):'—'));
-    b.onclick=function(){selA=i;render()};a.appendChild(b)});
+    b.onclick=function(){selA=i;ana=null;render()};a.appendChild(b)});
   var m=$('mlist');m.textContent='';
   cfg.methods.forEach(function(x){var d=el('div','method');d.appendChild(el('b','',x.k));d.appendChild(el('span','',x.n));m.appendChild(d)});
   var z=$('zlist');z.textContent='';
-  cfg.zones.forEach(function(x){if(zf!=='all'&&x.t!==zf)return;
+  var live=ana&&cfg.assets[selA]&&ana.symbol===cfg.assets[selA].s;
+  var zs=live?ana.zones.map(function(x){var d=x.type==='demand';return {t:x.type,h:(d?'منطقة طلب — Demand Zone':'منطقة عرض — Supply Zone'),g:(d?'ضغط شرائي · طلب / دعم':'ضغط بيعي · عرض / مقاومة'),x:(x.fresh?'Fresh — لم تُختبر بعد':'Tested — اختُبرت '+x.touches+' مرات'),r:fmt(x.low)+' – '+fmt(x.high),sc:x.strength+' / 100',tc:String(x.touches)}}):cfg.zones;
+  if(live&&!zs.length)z.appendChild(el('p','note','لا توجد مناطق واضحة قريبة من السعر الآن.'));
+  zs.forEach(function(x){if(zf!=='all'&&x.t!==zf)return;
     var d=el('article','zone '+(x.t==='demand'?'demand':'supply'));
     d.appendChild(el('h3','',x.h));d.appendChild(el('div','tag',x.g));
-    var dl=el('dl');[['النطاق السعري','— إلى —'],['القوة','— / 100'],['إعادة الاختبار','غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
+    var dl=el('dl');[['النطاق السعري',x.r||'— إلى —'],['القوة',x.sc||'— / 100'],['إعادة الاختبار',x.tc||'غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
     d.appendChild(dl);d.appendChild(el('p','',x.x));z.appendChild(d)});
   $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot;$('adm').hidden=!isAdm}
 function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
-group('#tfs .tf');
+group('#tfs .tf',function(){ana=null;render()});
 group('#zf .tf',function(b){zf=b.dataset.f;render()});
 group('#af .tf',function(b){mode=b.dataset.m;$('name-row').hidden=mode!=='join';
   $('submit').textContent=mode==='join'?'إرسال طلب الانضمام':'تسجيل الدخول';
   $('pw').autocomplete=mode==='join'?'new-password':'current-password';$('amsg').hidden=true});
-$('go').onclick=function(){var a=cfg.assets[selA]||{s:'',n:''};
-  $('sel').textContent='الأصل المحدد: '+a.s+' — '+a.n+' · السعر: '+(prices[a.s]?fmt(prices[a.s]):'—')+' · الإطار: '+document.querySelector('#tfs [aria-pressed="true"]').textContent;$('out').hidden=false};
+var FN='swift-worker',ana=null;
+function setM(a,b,c){$('m-dir').textContent=a;$('m-str').textContent=b;$('m-state').textContent=c}
+$('go').onclick=async function(){
+  var a=cfg.assets[selA]||{s:'',n:''},itv=document.querySelector('#tfs [aria-pressed="true"]').dataset.i;
+  var btn=$('go');btn.disabled=true;btn.textContent='جارٍ التحليل…';
+  $('sel').textContent='الأصل المحدد: '+a.s+' — '+a.n+' · الإطار: '+document.querySelector('#tfs [aria-pressed="true"]').textContent;
+  $('out').hidden=false;setM('…','…','…');$('an-note').textContent='';
+  try{
+    var r=await fetch(SB_URL+'/functions/v1/'+FN+'?symbol='+encodeURIComponent(a.s)+'&interval='+itv);
+    var j=await r.json();
+    if(j.error)throw new Error(j.error==='bad params'?'هذا الأصل غير مدعوم في التحليل بعد.':'تعذر جلب البيانات الآن، حاول بعد دقيقة.');
+    ana=j;
+    setM(j.trend.dir,j.trend.strength+' / 100',j.trend.state);
+    $('an-note').textContent='السعر: '+fmt(j.price)+' · بنية السوق: '+j.trend.structure+' · RSI: '+j.metrics.rsi+' · آخر تحديث: '+new Date(j.updated_at).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})+(j.stale?' (بيانات قديمة)':'')+'. قراءة آلية تعليمية وليست توصية تداول.';
+    render();
+  }catch(e){ana=null;setM('—','— / 100','—');$('an-note').textContent=e.message||'حدث خطأ.'}
+  btn.disabled=false;btn.textContent='بدء التحليل الذكي'};
 
 function say(t){var m=$('amsg');m.textContent=t;m.hidden=false}
 $('form').onsubmit=async function(e){e.preventDefault();
