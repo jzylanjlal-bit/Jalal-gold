@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<div class="toast" id="toast" hidden></div>
+
+<div class="center" id="login" hidden>
+  <div class="logo"><b>لوحة الإدارة</b></div>
+  <div class="acct">
+    <form id="lf">
+      <label for="em">البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="email" required>
+      <label for="pw">كلمة المرور</label><input id="pw" type="password" dir="ltr" autocomplete="current-password" required>
+      <button class="go" type="submit" style="margin-top:16px">دخول</button>
+    </form>
+    <div class="msg" id="lmsg" hidden></div>
+  </div>
+</div>
+
+<div class="wrap" id="admin" hidden>
+  <header class="top">
+    <div class="logo"><b>لوحة الإدارة</b></div>
+    <div><a class="lnk" href="index.html">← الموقع</a> · <a class="lnk" id="lo" href="#">خروج</a></div>
+  </header>
+
+  <div class="panel"><h2>طلبات الانضمام <span class="pill" id="rq-n">0</span></h2>
+    <div id="rq"></div>
+    <button class="add" id="notif" type="button" hidden>تفعيل إشعارات المتصفح</button>
+  </div>
+  <div class="panel"><h2>الهوية والشعار</h2><div class="lp" id="lp"></div><div id="idf"></div>
+    <label>رفع صورة شعار (اختياري)<input type="file" id="logofile" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
+    <button class="add" id="logoclear" type="button">إزالة صورة الشعار</button>
+  </div>
+  <div class="panel"><h2>الأصول</h2><div id="l-assets"></div></div>
+  <div class="panel"><h2>مناهج التحليل</h2><div id="l-methods"></div></div>
+  <div class="panel"><h2>مناطق العرض والطلب</h2><div id="l-zones"></div></div>
+  <div class="msg" id="smsg" hidden></div>
+  <div class="bar"><button class="go" id="save" type="button">حفظ التعديلات</button><button class="add" id="reset" type="button">استعادة الافتراضي</button></div>
+</div>
+
+<script>
+var cfg=clone(DEF),reqs=[],pend=0,first=true;
+function show(id){['login','admin'].forEach(function(x){$(x).hidden=x!==id})}
+function say(t){var m=$('smsg');m.textContent=t;m.hidden=false}
+function touch(){brand(cfg)}
+
+/* ---------- الدخول ---------- */
+$('lf').onsubmit=async function(e){e.preventDefault();
+  var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+  if(r.error){var m=$('lmsg');m.textContent=errAr(r.error);m.hidden=false;return}
+  boot()};
+$('lo').onclick=async function(e){e.preventDefault();await sb.auth.signOut();boot()};
+
+/* ---------- المحرر ---------- */
+function fld(box,label,key,type){var w=el('label','',label);var i=el(type==='area'?'textarea':'input');
+  if(type==='color'){i.type='color';i.value=cfg[key]||'#a8791a'}else i.value=cfg[key]||'';
+  if(type==='area')i.rows=3;
+  i.oninput=function(){cfg[key]=i.value;touch()};w.appendChild(i);box.appendChild(w)}
+function list(boxId,key,cols,blank,cls){var box=$(boxId);box.textContent='';
+  function again(){list(boxId,key,cols,blank,cls)}
+  cfg[key].forEach(function(it,i){var r=el('div','lrow '+(cls||''));
+    cols.forEach(function(c){var inp;
+      if(c.sel){inp=el('select');c.sel.forEach(function(o){var op=el('option','',o[1]);op.value=o[0];inp.appendChild(op)})}
+      else{inp=el('input');inp.placeholder=c.p}
+      inp.value=it[c.k]||'';inp.oninput=inp.onchange=function(){it[c.k]=inp.value};r.appendChild(inp)});
+    var d=el('button','del','حذف');d.type='button';d.onclick=function(){cfg[key].splice(i,1);again()};
+    r.appendChild(d);box.appendChild(r)});
+  var a=el('button','add','+ إضافة');a.type='button';a.onclick=function(){cfg[key].push(Object.assign({},blank));again()};box.appendChild(a)}
+function buildEditor(){
+  var b=$('idf');b.textContent='';
+  fld(b,'اسم المنصة (الشعار النصي)','name');fld(b,'رمز الشعار (إيموجي أو حرف)','icon');fld(b,'اللون الرئيسي','color','color');
+  fld(b,'العنوان الصغير','small');fld(b,'العنوان الرئيسي (سطر جديد = سطر في العنوان)','h1','area');
+  fld(b,'الوصف','p','area');fld(b,'نص أسفل الصفحة','foot','area');
+  list('l-assets','assets',[{k:'s',p:'الرمز: XAUUSD'},{k:'n',p:'الاسم: 🥇 الذهب'},{k:'e',p:'الوصف: Gold / USD'}],{s:'',n:'',e:''});
+  list('l-methods','methods',[{k:'k',p:'الاختصار: SMC'},{k:'n',p:'الاسم الكامل'}],{k:'',n:''});
+  list('l-zones','zones',[{k:'t',sel:[['supply','عرض'],['demand','طلب']]},{k:'h',p:'العنوان'},{k:'g',p:'الوصف القصير'},{k:'x',p:'الملاحظة'}],{t:'supply',h:'',g:'',x:''},'z');
+  brand(cfg)}
+$('logofile').onchange=async function(){var f=this.files[0];if(!f)return;
+  var path='logo-'+Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_');
+  var r=await sb.storage.from('logos').upload(path,f,{upsert:true});
+  if(r.error){say('تعذر رفع الصورة: '+r.error.message);return}
+  cfg.img=sb.storage.from('logos').getPublicUrl(path).data.publicUrl;brand(cfg);say('تم رفع الشعار. اضغط حفظ لتثبيته.')};
+$('logoclear').onclick=function(){cfg.img='';brand(cfg)};
+$('save').onclick=async function(){
+  var r=await sb.from('site_config').upsert({id:1,data:cfg,updated_at:new Date().toISOString()});
+  say(r.error?'تعذر الحفظ: '+r.error.message:'تم الحفظ. التعديلات ظاهرة الآن في الموقع.')};
+$('reset').onclick=function(){cfg=clone(DEF);buildEditor();say('تمت استعادة القيم الافتراضية. اضغط حفظ لتثبيتها.')};
+
+/* ---------- الطلبات + الإشعارات ---------- */
+function notify(r){var t=$('toast');t.textContent='🔔 طلب انضمام جديد: '+(r.name||r.email||'');t.hidden=false;setTimeout(function(){t.hidden=true},9000);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('طلب انضمام جديد',{body:r.name||r.email||''})}catch(e){}}
+async function setSt(id,st){var r=await sb.from('profiles').update({status:st}).eq('id',id);if(r.error)say('تعذر تحديث الحالة: '+r.error.message);else loadReqs()}
+async function setExp(id,iso){
+  var r=await sb.from('profiles').update({expires_at:iso}).eq('id',id);
+  if(r.error)say('تعذر حفظ التاريخ: '+r.error.message);else loadReqs()}
+function addDays(x,d){
+  var base=x.expires_at&&new Date(x.expires_at)>new Date()?new Date(x.expires_at):new Date();
+  base.setDate(base.getDate()+d);return base.toISOString()}
+function expCtl(x){
+  var w=el('div','exp');
+  var exp=x.expires_at?new Date(x.expires_at):null,done=exp&&exp<new Date();
+  w.appendChild(el('span','',exp?(done?'منتهي منذ ':'ينتهي في ')+exp.toLocaleDateString('ar'):'بدون تاريخ انتهاء'));
+  var di=el('input');di.type='date';if(exp)di.value=exp.toISOString().slice(0,10);
+  di.onchange=function(){if(di.value)setExp(x.id,new Date(di.value+'T23:59:59').toISOString())};
+  w.appendChild(di);
+  [['+30 يوم',30],['+سنة',365]].forEach(function(q){
+    var b=el('button','',q[0]);b.type='button';b.onclick=function(){setExp(x.id,addDays(x,q[1]))};w.appendChild(b)});
+  var c=el('button','',x.expires_at?'بلا حد':'');c.type='button';c.hidden=!x.expires_at;c.onclick=function(){setExp(x.id,null)};w.appendChild(c);
+  return w}
+async function loadReqs(){
+  var r=await sb.from('profiles').select('*').order('created_at',{ascending:false});
+  reqs=r.data||[];var b=$('rq');b.textContent='';pend=0;
+  var list=reqs.filter(function(x){return !x.is_admin});
+  if(!list.length)b.appendChild(el('p','note','لا توجد طلبات بعد.'));
+  list.forEach(function(x){var row=el('div','req'),who=el('div','who');
+    who.appendChild(el('b','',x.name||'—'));who.appendChild(el('span','',(x.email||'')+' · '+new Date(x.created_at).toLocaleString('ar')));row.appendChild(who);
+    var acts=el('div','acts');
+    if(x.status==='pending'){pend++;
+      var ok=el('button','ok','قبول');ok.type='button';ok.onclick=function(){setSt(x.id,'approved')};
+      var no=el('button','no','رفض');no.type='button';no.onclick=function(){setSt(x.id,'rejected')};acts.appendChild(ok);acts.appendChild(no)}
+    else{var p=el('span','pill '+(x.status==='approved'?'a':'r'),x.status==='approved'?'مفعّل':'مرفوض');acts.appendChild(p);
+      var undo=el('button','no','إلغاء');undo.type='button';undo.style.background='var(--muted)';undo.onclick=function(){setSt(x.id,x.status==='approved'?'rejected':'approved')};
+      undo.textContent=x.status==='approved'?'إيقاف':'تفعيل';acts.appendChild(undo)}
+    row.appendChild(acts);row.appendChild(expCtl(x));b.appendChild(row)});
+  $('rq-n').textContent=pend;document.title=(pend?'('+pend+') ':'')+'لوحة الإدارة'}
+function startRealtime(){
+  if(window.Notification&&Notification.permission==='default'){$('notif').hidden=false;$('notif').onclick=function(){Notification.requestPermission();this.hidden=true}}
+  sb.channel('profiles-watch').on('postgres_changes',{event:'*',schema:'public',table:'profiles'},function(p){
+    if(p.eventType==='INSERT')notify(p.new);loadReqs()}).subscribe()}
+
+/* ---------- التشغيل ---------- */
+async function boot(){
+  if(!sb){show('login');var m=$('lmsg');m.textContent='لم يتم ربط قاعدة البيانات بعد. عدّل ملف config.js.';m.hidden=false;return}
+  var me=await getMe();
+  if(!me){show('login');return}
+  if(!(me.profile&&me.profile.is_admin)){show('login');var m2=$('lmsg');m2.textContent='هذا الحساب لا يملك صلاحية الإدارة.';m2.hidden=false;await sb.auth.signOut();return}
+  show('admin');cfg=await loadCfg();buildEditor();await loadReqs();
+  if(first){first=false;startRealtime()}}
+boot();
+</script>
+</body>
+</html>
