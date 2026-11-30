@@ -82,3 +82,7 @@ footer a,.lnk{color:var(--gold)}
 @media (max-width:640px){.cards{grid-template-columns:1fr}.lrow{grid-template-columns:1fr 1fr}.lrow .del{grid-column:1/-1}}
 
 .asset .px{display:block;font-weight:700;color:var(--gold);margin-top:6px;direction:ltr;text-align:right}
+
+.req .exp{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.req .exp input{width:auto;padding:6px 8px}
+.req .exp button{background:var(--gold);padding:6px 12px}

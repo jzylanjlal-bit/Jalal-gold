@@ -98,6 +98,23 @@ $('reset').onclick=function(){cfg=clone(DEF);buildEditor();say('تمت استع�
 function notify(r){var t=$('toast');t.textContent='🔔 طلب انضمام جديد: '+(r.name||r.email||'');t.hidden=false;setTimeout(function(){t.hidden=true},9000);
   try{if(window.Notification&&Notification.permission==='granted')new Notification('طلب انضمام جديد',{body:r.name||r.email||''})}catch(e){}}
 async function setSt(id,st){var r=await sb.from('profiles').update({status:st}).eq('id',id);if(r.error)say('تعذر تحديث الحالة: '+r.error.message);else loadReqs()}
+async function setExp(id,iso){
+  var r=await sb.from('profiles').update({expires_at:iso}).eq('id',id);
+  if(r.error)say('تعذر حفظ التاريخ: '+r.error.message);else loadReqs()}
+function addDays(x,d){
+  var base=x.expires_at&&new Date(x.expires_at)>new Date()?new Date(x.expires_at):new Date();
+  base.setDate(base.getDate()+d);return base.toISOString()}
+function expCtl(x){
+  var w=el('div','exp');
+  var exp=x.expires_at?new Date(x.expires_at):null,done=exp&&exp<new Date();
+  w.appendChild(el('span','',exp?(done?'منتهي منذ ':'ينتهي في ')+exp.toLocaleDateString('ar'):'بدون تاريخ انتهاء'));
+  var di=el('input');di.type='date';if(exp)di.value=exp.toISOString().slice(0,10);
+  di.onchange=function(){if(di.value)setExp(x.id,new Date(di.value+'T23:59:59').toISOString())};
+  w.appendChild(di);
+  [['+30 يوم',30],['+سنة',365]].forEach(function(q){
+    var b=el('button','',q[0]);b.type='button';b.onclick=function(){setExp(x.id,addDays(x,q[1]))};w.appendChild(b)});
+  var c=el('button','',x.expires_at?'بلا حد':'');c.type='button';c.hidden=!x.expires_at;c.onclick=function(){setExp(x.id,null)};w.appendChild(c);
+  return w}
 async function loadReqs(){
   var r=await sb.from('profiles').select('*').order('created_at',{ascending:false});
   reqs=r.data||[];var b=$('rq');b.textContent='';pend=0;
@@ -112,7 +129,7 @@ async function loadReqs(){
     else{var p=el('span','pill '+(x.status==='approved'?'a':'r'),x.status==='approved'?'مفعّل':'مرفوض');acts.appendChild(p);
       var undo=el('button','no','إلغاء');undo.type='button';undo.style.background='var(--muted)';undo.onclick=function(){setSt(x.id,x.status==='approved'?'rejected':'approved')};
       undo.textContent=x.status==='approved'?'إيقاف':'تفعيل';acts.appendChild(undo)}
-    row.appendChild(acts);b.appendChild(row)});
+    row.appendChild(acts);row.appendChild(expCtl(x));b.appendChild(row)});
   $('rq-n').textContent=pend;document.title=(pend?'('+pend+') ':'')+'لوحة الإدارة'}
 function startRealtime(){
   if(window.Notification&&Notification.permission==='default'){$('notif').hidden=false;$('notif').onclick=function(){Notification.requestPermission();this.hidden=true}}
