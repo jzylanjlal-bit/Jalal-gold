@@ -71,6 +71,18 @@
   </section>
 
   <section>
+    <h2>أخبار السوق</h2>
+    <p class="sub">عناوين حديثة تُصنَّف آلياً بكلمات مفتاحية. هي مؤشر عام لاتجاه الأخبار وليست تحليلاً لأسباب الحركة.</p>
+    <div class="metrics">
+      <div class="m"><span>اتجاه الأخبار</span><b id="n-dir">—</b></div>
+      <div class="m"><span>قوة الاتجاه</span><b id="n-str">— / 100</b></div>
+      <div class="m"><span>العناوين</span><b id="n-cnt">—</b></div>
+    </div>
+    <div id="n-list" style="margin-top:12px"></div>
+    <p class="note" id="n-note"></p>
+  </section>
+
+  <section>
     <h2>مناطق العرض والطلب</h2>
     <p class="sub">عرض المناطق المحتملة، مع نطاق السعر وقوة المنطقة وعدد مرات إعادة الاختبار. القيم أدناه أمثلة شكلية وليست مستويات سوق حقيقية.</p>
     <div class="filters" id="zf">
@@ -112,7 +124,7 @@
 </div>
 
 <script>
-var cfg=clone(DEF),selA=0,zf='all',mode='login',isAdm=false,prices={},lastUp=0,pxOn=false;
+var cfg=clone(DEF),selA=0,zf='all',mode='login',isAdm=false,myExp=null,prices={},lastUp=0,pxOn=false;
 function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
 async function loadPrices(){
   if(!sb)return;
@@ -120,7 +132,7 @@ async function loadPrices(){
   if(r.data){prices={};var t=0;
     r.data.forEach(function(p){if(Number(p.price)>0){prices[p.symbol]=Number(p.price);t=Math.max(t,new Date(p.updated_at).getTime())}});
     lastUp=t;render()}}
-function startPrices(){loadPrices();if(!pxOn){pxOn=true;setInterval(loadPrices,60000)}}
+function startPrices(){loadPrices();loadNews();if(!pxOn){pxOn=true;setInterval(loadPrices,60000)}}
 function show(id){['auth','wait','site'].forEach(function(x){$(x).hidden=x!==id})}
 function render(){
   brand(cfg);
@@ -130,7 +142,7 @@ function render(){
   var a=$('assets');a.textContent='';if(selA>=cfg.assets.length)selA=0;
   cfg.assets.forEach(function(x,i){var b=el('button','asset');b.type='button';b.setAttribute('aria-pressed',i===selA);
     b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));b.appendChild(el('span','px',prices[x.s]?fmt(prices[x.s]):'—'));
-    b.onclick=function(){selA=i;ana=null;render()};a.appendChild(b)});
+    b.onclick=function(){selA=i;ana=null;render();loadNews()};a.appendChild(b)});
   var m=$('mlist');m.textContent='';
   cfg.methods.forEach(function(x){var d=el('div','method');d.appendChild(el('b','',x.k));d.appendChild(el('span','',x.n));m.appendChild(d)});
   var z=$('zlist');z.textContent='';
@@ -142,7 +154,7 @@ function render(){
     d.appendChild(el('h3','',x.h));d.appendChild(el('div','tag',x.g));
     var dl=el('dl');[['النطاق السعري',x.r||'— إلى —'],['القوة',x.sc||'— / 100'],['إعادة الاختبار',x.tc||'غير محدد']].forEach(function(p){var w=el('div');w.appendChild(el('dt','',p[0]));w.appendChild(el('dd','',p[1]));dl.appendChild(w)});
     d.appendChild(dl);d.appendChild(el('p','',x.x));z.appendChild(d)});
-  $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot;$('adm').hidden=!isAdm;renderPlan()}
+  $('st').textContent=lastUp?'آخر تحديث للأسعار: '+new Date(lastUp).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}):'الأسعار غير متاحة الآن';$('foot').textContent=cfg.foot+(myExp&&!isAdm?' · اشتراكك ينتهي '+new Date(myExp).toLocaleDateString('ar'):'');$('adm').hidden=!isAdm;renderPlan()}
 
 function buildPlan(j){
   var p=j.price,atr=j.metrics.atr,t=j.trend,rsi=j.metrics.rsi;
@@ -178,6 +190,33 @@ function renderPlan(){
   $('p-tp').textContent='TP1 '+fmt(pl.tps[0])+'  TP2 '+fmt(pl.tps[1])+'  TP3 '+fmt(pl.tps[2]);
   $('p-note').textContent='سبب الإشارة: '+pl.why.join(' ')+' '+pl.cancel+' الدخول يكون بعد وصول السعر للمنطقة وظهور تأكيد على الشارت. خطة آلية تعليمية وليست توصية تداول.';
 }
+
+var NEWS_FN='super-responder';
+function drawNews(j){
+  var d=$('n-dir');d.textContent=j.dir;
+  d.style.color=j.dir==='صاعد'?'var(--buy)':j.dir==='هابط'?'var(--sell)':'';
+  $('n-str').textContent=j.strength+' / 100';
+  $('n-cnt').textContent='↑'+j.bull+'  ↓'+j.bear+'  ='+j.neutral;
+  var box=$('n-list');box.textContent='';
+  j.items.slice(0,8).forEach(function(x){
+    var row=el('div','news');
+    row.appendChild(el('span','nt '+(x.tag>0?'u':x.tag<0?'d':''),x.tag>0?'صاعد':x.tag<0?'هابط':'محايد'));
+    var box2=el('div','nb');
+    var a=el('a','',x.title);if(/^https?:\/\//.test(x.link)){a.href=x.link;a.target='_blank';a.rel='noopener'}
+    box2.appendChild(a);
+    var t=x.time?new Date(x.time):null;
+    box2.appendChild(el('small','',(x.source||'')+(t&&!isNaN(t)?' · '+t.toLocaleString('ar',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')));
+    row.appendChild(box2);box.appendChild(row)});
+  $('n-note').textContent='آخر تحديث: '+new Date(j.updated_at).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})+(j.stale?' (بيانات قديمة)':'')+'. التصنيف آلي ويخطئ أحياناً، فاقرأ العناوين بنفسك.'}
+async function loadNews(){
+  var a=cfg.assets[selA];if(!a||!sb)return;
+  try{
+    var r=await fetch(SB_URL+'/functions/v1/'+NEWS_FN+'?symbol='+encodeURIComponent(a.s));
+    var j=await r.json();if(j.error)throw new Error('x');
+    drawNews(j)
+  }catch(e){
+    $('n-dir').textContent='—';$('n-str').textContent='— / 100';$('n-cnt').textContent='—';$('n-list').textContent='';
+    $('n-note').textContent='الأخبار غير متاحة لهذا الأصل الآن.'}}
 function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
 group('#tfs .tf',function(){ana=null;render()});
 group('#zf .tf',function(b){zf=b.dataset.f;render()});
@@ -224,10 +263,13 @@ async function boot(){
   var m=await getMe();
   if(!m){show('auth');return}
   var p=m.profile;isAdm=!!(p&&p.is_admin);
-  if(p&&p.status==='approved'){render();show('site');startPrices();return}
-  $('wt').textContent=p&&p.status==='rejected'?'تعذّر قبول طلبك':'طلبك قيد المراجعة';
-  $('wp').textContent=p&&p.status==='rejected'?'تواصل مع المدير لمعرفة التفاصيل.':'سيصلك الوصول بعد موافقة المدير. يمكنك إغلاق الصفحة والعودة لاحقاً.';
-  show('wait')}
+  myExp=(p&&p.expires_at)||null;
+  var expired=!!(p&&!p.is_admin&&p.expires_at&&new Date(p.expires_at)<new Date());
+  if(p&&p.status==='approved'&&!expired){render();show('site');startPrices();return}
+  var m2=expired?['انتهى اشتراكك','انتهى اشتراكك بتاريخ '+new Date(p.expires_at).toLocaleDateString('ar')+'. تواصل مع المدير لتجديده.']
+    :p&&p.status==='rejected'?['تم إيقاف حسابك','تواصل مع المدير لمعرفة التفاصيل.']
+    :['طلبك قيد المراجعة','سيصلك الوصول بعد موافقة المدير.'];
+  $('wt').textContent=m2[0];$('wp').textContent=m2[1];show('wait')}
 if(!CONFIGURED){show('auth');say('لم يتم ربط قاعدة البيانات بعد. عدّل ملف config.js.')}
 else boot();
 </script>
