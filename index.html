@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JALAL GOLD PRO AI</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.news{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.nt{flex:none;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.nt.u{color:var(--buy);border-color:var(--buy)}.nt.d{color:var(--sell);border-color:var(--sell)}
+.nb{flex:1;min-width:0;direction:ltr;text-align:left}
+.nb a{color:var(--ink);text-decoration:none;display:block}
+.nb small{display:block;color:var(--muted);font-size:12px}
+#n-str,#m-str,#n-cnt,#p-rr{direction:ltr;display:inline-block}
+.news-card{border-style:dashed}
+.asset.hot{border-color:var(--gold);border-style:solid;box-shadow:0 0 0 1px var(--gold) inset}
+.asset .nsub{display:block;font-size:12px;color:var(--muted);margin-top:6px;direction:rtl;text-align:right}
+.npanel{margin-top:12px;display:grid;gap:10px}
+.nev{background:var(--surface);border:1px solid var(--gold);border-radius:14px;padding:14px}
+.nev .eh{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.nev .et{direction:ltr;text-align:left;color:var(--muted);font-size:13px;margin:4px 0}
+.nev .em{font-size:14px}
+.nev .el{margin-top:8px;font-weight:700}
+.nev .el.u{color:var(--buy)}.nev .el.d{color:var(--sell)}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -53,6 +72,7 @@
     <h2>محلل السوق الذكي</h2>
     <p class="sub">اختر الأصل والإطار الزمني. سيُبنى التحليل النهائي على بيانات السوق الحية وتوافق أكثر من منهج.</p>
     <div class="assets" id="assets"></div>
+    <div class="npanel" id="news-panel" hidden></div>
     <div class="tfs" id="tfs">
       <button class="tf" data-i="5m" aria-pressed="false">5 دقائق</button><button class="tf" data-i="15m" aria-pressed="false">15 دقيقة</button>
       <button class="tf" data-i="1h" aria-pressed="true">ساعة</button><button class="tf" data-i="4h" aria-pressed="false">4 ساعات</button>
@@ -68,18 +88,6 @@
       </div>
       <p class="note" id="an-note"></p>
     </div>
-  </section>
-
-  <section>
-    <h2>أخبار البيانات الاقتصادية</h2>
-    <p class="sub">عناوين NFP وCPI وFOMC وPCE فقط، تُصنَّف آلياً بكلمات مفتاحية حسب أثرها المعتاد على الذهب والبيتكوين. هي مؤشر عام وليست تحليلاً لأسباب الحركة.</p>
-    <div class="metrics">
-      <div class="m"><span>اتجاه الأخبار</span><b id="n-dir">—</b></div>
-      <div class="m"><span>قوة الاتجاه</span><b id="n-str">— / 100</b></div>
-      <div class="m"><span>العناوين</span><b id="n-cnt">—</b></div>
-    </div>
-    <div id="n-list" style="margin-top:12px"></div>
-    <p class="note" id="n-note"></p>
   </section>
 
   <section>
@@ -132,7 +140,7 @@ async function loadPrices(){
   if(r.data){prices={};var t=0;
     r.data.forEach(function(p){if(Number(p.price)>0){prices[p.symbol]=Number(p.price);t=Math.max(t,new Date(p.updated_at).getTime())}});
     lastUp=t;render()}}
-function startPrices(){loadPrices();loadNews();if(!pxOn){pxOn=true;setInterval(loadPrices,60000)}}
+function startPrices(){loadPrices();startNews();if(!pxOn){pxOn=true;setInterval(loadPrices,60000)}}
 function show(id){['auth','wait','site'].forEach(function(x){$(x).hidden=x!==id})}
 function render(){
   brand(cfg);
@@ -142,7 +150,10 @@ function render(){
   var a=$('assets');a.textContent='';if(selA>=cfg.assets.length)selA=0;
   cfg.assets.forEach(function(x,i){var b=el('button','asset');b.type='button';b.setAttribute('aria-pressed',i===selA);
     b.appendChild(el('span','sym',x.s));b.appendChild(el('strong','',x.n));b.appendChild(el('em','',x.e));b.appendChild(el('span','px',prices[x.s]?fmt(prices[x.s]):'—'));
-    b.onclick=function(){selA=i;ana=null;render();loadNews()};a.appendChild(b)});
+    b.onclick=function(){selA=i;ana=null;render()};a.appendChild(b)});
+  var nc=el('button','asset news-card');nc.type='button';nc.id='newscard';
+  nc.appendChild(el('span','sym','NFP · CPI · FOMC · PCE'));nc.appendChild(el('strong','','📰 الأخبار'));nc.appendChild(el('span','nsub','…'));
+  nc.onclick=function(){newsOpen=!newsOpen;renderNews()};a.appendChild(nc);renderNews();
   var m=$('mlist');m.textContent='';
   cfg.methods.forEach(function(x){var d=el('div','method');d.appendChild(el('b','',x.k));d.appendChild(el('span','',x.n));m.appendChild(d)});
   var z=$('zlist');z.textContent='';
@@ -191,33 +202,42 @@ function renderPlan(){
   $('p-note').textContent='سبب الإشارة: '+pl.why.join(' ')+' '+pl.cancel+' الدخول يكون بعد وصول السعر للمنطقة وظهور تأكيد على الشارت. خطة آلية تعليمية وليست توصية تداول.';
 }
 
-var NEWS_FN='super-responder';
-function drawNews(j){
-  var d=$('n-dir');d.textContent=j.dir;
-  d.style.color=j.dir==='صاعد'?'var(--buy)':j.dir==='هابط'?'var(--sell)':'';
-  $('n-str').textContent=j.strength+' / 100';
-  $('n-cnt').textContent='↑'+j.bull+'  ↓'+j.bear+'  ='+j.neutral;
-  var box=$('n-list');box.textContent='';
-  if(!j.items.length){$('n-note').textContent='لا توجد عناوين حديثة عن هذه البيانات الآن.';return}
-  j.items.slice(0,8).forEach(function(x){
-    var row=el('div','news');
-    row.appendChild(el('span','nt '+(x.tag>0?'u':x.tag<0?'d':''),x.tag>0?'صاعد':x.tag<0?'هابط':'محايد'));
-    var box2=el('div','nb');
-    var a=el('a','',x.title);if(/^https?:\/\//.test(x.link)){a.href=x.link;a.target='_blank';a.rel='noopener'}
-    box2.appendChild(a);
-    var t=x.time?new Date(x.time):null;
-    box2.appendChild(el('small','',((x.ev&&x.ev.length)?x.ev.join(' · ')+' — ':'')+(x.source||'')+(t&&!isNaN(t)?' · '+t.toLocaleString('ar',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')));
-    row.appendChild(box2);box.appendChild(row)});
-  $('n-note').textContent='آخر تحديث: '+new Date(j.updated_at).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})+(j.stale?' (بيانات قديمة)':'')+'. التصنيف آلي ويخطئ أحياناً، فاقرأ العناوين بنفسك.'}
-async function loadNews(){
-  var a=cfg.assets[selA];if(!a||!sb)return;
+var NEWS_FN='super-responder',cal=[],newsOpen=false,calOn=false;
+var EVN={NFP:'الوظائف غير الزراعية',CPI:'مؤشر أسعار المستهلك',PCE:'مؤشر الإنفاق الشخصي',FOMC:'الفيدرالي (FOMC)'};
+function activeNews(){
+  var now=Date.now();
+  return cal.filter(function(e){var d=new Date(e.time).getTime()-now;return d<=3600000&&d>=-60000})
+    .sort(function(a,b){return new Date(a.time)-new Date(b.time)})}
+function minsTo(e){return Math.max(0,Math.ceil((new Date(e.time).getTime()-Date.now())/60000))}
+function renderNews(){
+  var act=activeNews(),card=$('newscard'),panel=$('news-panel');
+  if(card){
+    card.querySelector('.nsub').textContent=act.length?(act[0].ev+' بعد '+minsTo(act[0])+' د'):'لا يوجد خبر خلال ساعة';
+    card.classList.toggle('hot',act.length>0)}
+  panel.textContent='';
+  if(!act.length){
+    panel.hidden=!newsOpen;
+    if(newsOpen)panel.appendChild(el('p','note','لا يوجد خبر مهم (NFP · CPI · FOMC · PCE) خلال الساعة القادمة.'));
+    return}
+  panel.hidden=false;
+  act.forEach(function(e){
+    var d=el('div','nev'),h=el('div','eh');
+    h.appendChild(el('span','',e.ev+' — '+(EVN[e.ev]||'')));
+    h.appendChild(el('span','','بعد '+minsTo(e)+' دقيقة'));
+    d.appendChild(h);d.appendChild(el('div','et',e.title));
+    var has=e.forecast||e.previous;
+    d.appendChild(el('div','em',has?('التوقع: '+(e.forecast||'—')+'  ·  السابق: '+(e.previous||'—')):'لا يوجد رقم متوقع لهذا الحدث.'));
+    d.appendChild(el('div','el '+(e.lean>0?'u':e.lean<0?'d':''),e.lean>0?'متوقع: صاعد':e.lean<0?'متوقع: هابط':'متوقع: غير محدد'));
+    panel.appendChild(d)});
+  panel.appendChild(el('p','note','الاتجاه المتوقع مبني على مقارنة التوقع بالسابق فقط، ودلالته ضعيفة. الحركة الفعلية تعتمد على الرقم الصادر مقابل التوقع، وقد تعاكس.'))}
+async function loadCal(){
+  if(!sb)return;
   try{
-    var r=await fetch(SB_URL+'/functions/v1/'+NEWS_FN+'?symbol='+encodeURIComponent(a.s));
-    var j=await r.json();if(j.error)throw new Error('x');
-    drawNews(j)
-  }catch(e){
-    $('n-dir').textContent='—';$('n-str').textContent='— / 100';$('n-cnt').textContent='—';$('n-list').textContent='';
-    $('n-note').textContent='الأخبار غير متاحة لهذا الأصل الآن.'}}
+    var r=await fetch(SB_URL+'/functions/v1/'+NEWS_FN);
+    var j=await r.json();
+    if(j.events){cal=j.events;renderNews()}
+  }catch(e){}}
+function startNews(){loadCal();if(!calOn){calOn=true;setInterval(loadCal,300000);setInterval(renderNews,30000)}}
 function group(sel,cb){var els=document.querySelectorAll(sel);els.forEach(function(b){b.addEventListener('click',function(){els.forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');if(cb)cb(b)})})}
 group('#tfs .tf',function(){ana=null;render()});
 group('#zf .tf',function(b){zf=b.dataset.f;render()});
