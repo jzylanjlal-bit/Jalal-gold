@@ -71,8 +71,8 @@
   </section>
 
   <section>
-    <h2>أخبار السوق</h2>
-    <p class="sub">عناوين حديثة تُصنَّف آلياً بكلمات مفتاحية. هي مؤشر عام لاتجاه الأخبار وليست تحليلاً لأسباب الحركة.</p>
+    <h2>أخبار البيانات الاقتصادية</h2>
+    <p class="sub">عناوين NFP وCPI وFOMC وPCE فقط، تُصنَّف آلياً بكلمات مفتاحية حسب أثرها المعتاد على الذهب والبيتكوين. هي مؤشر عام وليست تحليلاً لأسباب الحركة.</p>
     <div class="metrics">
       <div class="m"><span>اتجاه الأخبار</span><b id="n-dir">—</b></div>
       <div class="m"><span>قوة الاتجاه</span><b id="n-str">— / 100</b></div>
@@ -198,6 +198,7 @@ function drawNews(j){
   $('n-str').textContent=j.strength+' / 100';
   $('n-cnt').textContent='↑'+j.bull+'  ↓'+j.bear+'  ='+j.neutral;
   var box=$('n-list');box.textContent='';
+  if(!j.items.length){$('n-note').textContent='لا توجد عناوين حديثة عن هذه البيانات الآن.';return}
   j.items.slice(0,8).forEach(function(x){
     var row=el('div','news');
     row.appendChild(el('span','nt '+(x.tag>0?'u':x.tag<0?'d':''),x.tag>0?'صاعد':x.tag<0?'هابط':'محايد'));
@@ -205,7 +206,7 @@ function drawNews(j){
     var a=el('a','',x.title);if(/^https?:\/\//.test(x.link)){a.href=x.link;a.target='_blank';a.rel='noopener'}
     box2.appendChild(a);
     var t=x.time?new Date(x.time):null;
-    box2.appendChild(el('small','',(x.source||'')+(t&&!isNaN(t)?' · '+t.toLocaleString('ar',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')));
+    box2.appendChild(el('small','',((x.ev&&x.ev.length)?x.ev.join(' · ')+' — ':'')+(x.source||'')+(t&&!isNaN(t)?' · '+t.toLocaleString('ar',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')));
     row.appendChild(box2);box.appendChild(row)});
   $('n-note').textContent='آخر تحديث: '+new Date(j.updated_at).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})+(j.stale?' (بيانات قديمة)':'')+'. التصنيف آلي ويخطئ أحياناً، فاقرأ العناوين بنفسك.'}
 async function loadNews(){
